@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fake News Detector</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { margin:0; background: oklch(0.15 0.012 255); }
+    @keyframes pulseDot { 0%,100%{opacity:.35} 50%{opacity:1} }
+    @keyframes rise { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+
+    .page { min-height:100vh; font-family:'Inter',Helvetica,Arial,sans-serif; color:oklch(0.95 0.005 255); background:oklch(0.15 0.012 255); background-image: radial-gradient(circle at 15% 0%, oklch(0.22 0.03 230 / 0.5), transparent 45%); display:flex; flex-direction:column; }
+    .container { max-width:1200px; margin:0 auto; width:100%; box-sizing:border-box; }
+
+    .panel { background:oklch(0.19 0.014 255); border:1px solid oklch(0.28 0.015 255); border-radius:16px; padding:32px; display:flex; flex-direction:column; }
+    .panel-eyebrow { font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.06em; color:oklch(0.65 0.01 255); text-transform:uppercase; }
+    .panel-title { margin:6px 0 0; font-size:22px; font-weight:700; }
+
+    .field { display:flex; flex-direction:column; gap:8px; }
+    .field-label { font-size:13px; font-weight:600; color:oklch(0.75 0.01 255); }
+    .field-input { background:oklch(0.15 0.012 255); border:1px solid oklch(0.32 0.015 255); border-radius:9px; padding:12px 14px; color:inherit; font-size:15px; font-family:inherit; outline:none; }
+
+    .stat-pill { display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:8px; background:oklch(0.21 0.015 255); border:1px solid oklch(0.3 0.015 255); }
+    .stat-value { font-family:'IBM Plex Mono',monospace; font-size:13px; color:oklch(0.78 0.16 195); }
+    .stat-label { font-size:13px; color:oklch(0.65 0.01 255); }
+
+    .arch-label { font-family:'IBM Plex Mono',monospace; font-size:12px; color:oklch(0.6 0.01 255); text-transform:uppercase; letter-spacing:.05em; }
+    .arch-box { padding:10px 14px; border-radius:8px; background:oklch(0.15 0.012 255); border:1px solid oklch(0.3 0.015 255); font-size:13px; color:oklch(0.8 0.008 255); }
+    .arch-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .arch-grid-item { padding:12px 14px; border-radius:8px; background:oklch(0.15 0.012 255); border:1px solid oklch(0.3 0.015 255); font-size:13px; }
+    .arch-divider { height:18px; width:1px; background:oklch(0.32 0.015 255); margin-left:14px; }
+    .classifier-box { padding:12px 14px; border-radius:8px; background:oklch(0.24 0.05 195 / 0.25); border:1px solid oklch(0.4 0.08 195); font-size:13px; }
+    .classifier-score { font-family:'IBM Plex Mono',monospace; font-size:12px; color:oklch(0.78 0.16 195); }
+  </style>
+</helmet>
+
+  <div class="page">
+
+  <header class="container" style="padding:56px 64px 32px;">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:22px;">
+      <div style="width:9px; height:9px; border-radius:50%; background:oklch(0.78 0.16 195); box-shadow:0 0 12px oklch(0.78 0.16 195 / 0.7);"></div>
+      <span style="font-family:'IBM Plex Mono',monospace; font-size:13px; letter-spacing:.08em; color:oklch(0.7 0.02 255); text-transform:uppercase;">Flask API · Scikit-learn · NLP Pipeline</span>
+    </div>
+    <h1 style="font-size:52px; line-height:1.05; font-weight:800; margin:0 0 16px; letter-spacing:-0.02em;">Fake News Detector</h1>
+    <p style="font-size:19px; line-height:1.55; color:oklch(0.75 0.01 255); max-width:660px; margin:0 0 28px;">A Flask API web app that classifies news as real or fake from its title and author, using a parallelized NLP pipeline &mdash; Bag&#8209;of&#8209;Words, Tokenization, Lemmatization, and TF&#8209;IDF &mdash; feeding Logistic Regression and Na&iuml;ve Bayes classifiers.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <div class="stat-pill">
+        <span class="stat-value">94.3%</span>
+        <span class="stat-label">LR accuracy</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-value">0.942</span>
+        <span class="stat-label">Na&iuml;ve Bayes F1</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">4 parallel NLP stages</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="container" style="padding:8px 64px 56px; display:grid; grid-template-columns:1fr 1fr; gap:28px;">
+
+    <div class="panel" style="gap:20px;">
+      <div>
+        <span class="panel-eyebrow">Live demo</span>
+        <h2 class="panel-title">Try the classifier</h2>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Headline title</span>
+        <input class="field-input" value="{{ title }}" onChange="{{ onTitleChange }}" placeholder="e.g. Scientists Discover Secret Cure Doctors Don't Want You to Know">
+      </label>
+
+      <label class="field">
+        <span class="field-label">Author (optional)</span>
+        <input class="field-input" value="{{ author }}" onChange="{{ onAuthorChange }}" placeholder="e.g. Jane Whitfield, Reuters">
+      </label>
+
+      <button onClick="{{ analyze }}" disabled="{{ isProcessing }}" style="margin-top:4px; background:oklch(0.78 0.16 195); color:oklch(0.15 0.02 220); border:none; border-radius:9px; padding:13px 20px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit;" style-hover="filter:brightness(1.08);">{{ analyzeLabel }}</button>
+
+      <sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+        <p style="margin:0; font-size:13px; line-height:1.5; color:oklch(0.72 0.16 25);">{{ error }}</p>
+      </sc-if>
+
+      <sc-if value="{{ showPipeline }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex; flex-direction:column; gap:10px; padding-top:8px; border-top:1px solid oklch(0.28 0.015 255);">
+          <span style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.06em; color:oklch(0.6 0.01 255); text-transform:uppercase;">Pipeline (running in parallel)</span>
+          <sc-for list="{{ pipelineStages }}" as="stage" hint-placeholder-count="4">
+            <div style="display:flex; align-items:center; gap:10px; opacity:{{ stage.opacity }};">
+              <div style="width:8px; height:8px; border-radius:50%; background:{{ stage.dotColor }}; animation:{{ stage.anim }};"></div>
+              <span style="font-family:'IBM Plex Mono',monospace; font-size:13px; color:oklch(0.85 0.005 255); flex:1;">{{ stage.name }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:oklch(0.6 0.01 255);">{{ stage.status }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ result }}" hint-placeholder-val="{{ false }}">
+        <div style="animation:rise .4s ease both; margin-top:4px; padding:20px; border-radius:12px; background:{{ result.bg }}; border:1px solid {{ result.border }};">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+            <span style="font-size:17px; font-weight:800; color:{{ result.color }};">{{ result.verdict }}</span>
+            <span style="font-family:'IBM Plex Mono',monospace; font-size:13px; color:{{ result.color }};">{{ result.confidence }}% confidence</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:150px; font-size:12px; color:oklch(0.7 0.01 255);">Logistic Regression</span>
+              <div style="flex:1; height:6px; border-radius:4px; background:oklch(0.28 0.015 255); overflow:hidden;">
+                <div style="height:100%; width:{{ result.lrScore }}%; background:{{ result.color }}; border-radius:4px;"></div>
+              </div>
+              <span style="font-family:'IBM Plex Mono',monospace; font-size:12px; width:36px; text-align:right;">{{ result.lrScore }}%</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:150px; font-size:12px; color:oklch(0.7 0.01 255);">Na&iuml;ve Bayes</span>
+              <div style="flex:1; height:6px; border-radius:4px; background:oklch(0.28 0.015 255); overflow:hidden;">
+                <div style="height:100%; width:{{ result.nbScore }}%; background:{{ result.color }}; border-radius:4px;"></div>
+              </div>
+              <span style="font-family:'IBM Plex Mono',monospace; font-size:12px; width:36px; text-align:right;">{{ result.nbScore }}%</span>
+            </div>
+          </div>
+          <p style="margin:14px 0 0; font-size:13px; line-height:1.5; color:{{ result.color }}; opacity:.85;">{{ result.reason }}</p>
+        </div>
+      </sc-if>
+    </div>
+
+    <div class="panel" style="gap:22px;">
+      <div>
+        <span class="panel-eyebrow">Architecture</span>
+        <h2 class="panel-title">How it works</h2>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="arch-label">Input</div>
+        <div class="arch-box">Title + Author text</div>
+
+        <div class="arch-divider"></div>
+
+        <div class="arch-label">Parallel NLP stages</div>
+        <div class="arch-grid">
+          <div class="arch-grid-item">Bag-of-Words</div>
+          <div class="arch-grid-item">Tokenization</div>
+          <div class="arch-grid-item">Lemmatization</div>
+          <div class="arch-grid-item">TF-IDF</div>
+        </div>
+
+        <div class="arch-divider"></div>
+
+        <div class="arch-label">Classifiers</div>
+        <div class="arch-grid">
+          <div class="classifier-box">Logistic Regression<br><span class="classifier-score">0.943 accuracy</span></div>
+          <div class="classifier-box">Na&iuml;ve Bayes<br><span class="classifier-score">0.942 F1 score</span></div>
+        </div>
+
+        <div class="arch-divider"></div>
+
+        <div class="arch-label">Output</div>
+        <div class="arch-box">Real / Fake verdict via Flask REST endpoint</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="container" style="margin-top:auto; border-top:1px solid oklch(0.26 0.015 255); padding:26px 64px; display:flex; align-items:center; justify-content:space-between;">
+    <span style="font-size:13px; color:oklch(0.55 0.01 255);">Running the 3-stage NLP pipeline in parallel cut end-to-end inference time.</span>
+    <span style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:oklch(0.5 0.01 255);">Python &middot; Flask &middot; scikit-learn</span>
+  </footer>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const API_BASE = "http://localhost:5000";
+
+class Component extends DCLogic {
+  state = {
+    title: "",
+    author: "",
+    isProcessing: false,
+    showPipeline: false,
+    pipelineStages: [],
+    result: null,
+    error: null
+  };
+
+  onTitleChange = (e) => this.setState({ title: e.target.value });
+  onAuthorChange = (e) => this.setState({ author: e.target.value });
+
+  buildStages(active) {
+    const names = ["Bag-of-Words", "Tokenization", "Lemmatization", "TF-IDF"];
+    return names.map((name) => ({
+      name,
+      opacity: 1,
+      dotColor: active ? "oklch(0.78 0.16 195)" : "oklch(0.55 0.01 255)",
+      anim: active ? "pulseDot 1s ease-in-out infinite" : "none",
+      status: active ? "running…" : "done"
+    }));
+  }
+
+  buildResult(data) {
+    const isFake = data.verdict === "Likely Fake";
+    return {
+      verdict: data.verdict,
+      confidence: data.confidence,
+      lrScore: data.lrScore,
+      nbScore: data.nbScore,
+      reason: data.reason,
+      color: isFake ? "oklch(0.72 0.16 25)" : "oklch(0.78 0.16 150)",
+      bg: isFake ? "oklch(0.28 0.06 25 / 0.18)" : "oklch(0.28 0.06 150 / 0.18)",
+      border: isFake ? "oklch(0.45 0.1 25)" : "oklch(0.45 0.1 150)"
+    };
+  }
+
+  analyze = async () => {
+    if (this.state.isProcessing) return;
+    const title = this.state.title.trim();
+    const author = this.state.author.trim();
+
+    if (!title) {
+      this.setState({ error: "Enter a headline to analyze." });
+      return;
+    }
+
+    this.setState({ isProcessing: true, showPipeline: true, result: null, error: null, pipelineStages: this.buildStages(true) });
+
+    try {
+      const res = await fetch(`${API_BASE}/api/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, author })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+
+      this.setState({ isProcessing: false, result: this.buildResult(data), pipelineStages: this.buildStages(false) });
+    } catch (err) {
+      this.setState({
+        isProcessing: false,
+        showPipeline: false,
+        pipelineStages: this.buildStages(false),
+        error: err instanceof TypeError
+          ? `Could not reach the API at ${API_BASE}. Is the Flask server running (python run.py)?`
+          : err.message
+      });
+    }
+  };
+
+  renderVals() {
+    return {
+      title: this.state.title,
+      author: this.state.author,
+      onTitleChange: this.onTitleChange,
+      onAuthorChange: this.onAuthorChange,
+      analyze: this.analyze,
+      isProcessing: this.state.isProcessing,
+      analyzeLabel: this.state.isProcessing ? "Analyzing…" : "Analyze headline",
+      showPipeline: this.state.showPipeline,
+      pipelineStages: this.state.pipelineStages,
+      result: this.state.result,
+      error: this.state.error
+    };
+  }
+}
+</script>
+</body>
+</html>
